@@ -1,0 +1,31 @@
+# Build output
+build/
+.gradle/
+*.apk
+*.aab
+*.class
+*.log
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+local.properties
+
+# Secrets and signing material: never commit these
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.b64
+keystore.properties
+signing.properties
+.env
+.env.*
+secrets.*
+google-services.json
+*.pfx

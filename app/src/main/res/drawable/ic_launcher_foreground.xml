@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Original mark: a ring with a spark, no third-party branding. -->
+    <path android:fillColor="#7C9CFF" android:pathData="M54,30a24,24 0,1 0,0.001 0z M54,38a16,16 0,1 1,-0.001 0z" android:fillType="evenOdd" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,44l3,7l7,3l-7,3l-3,7l-3,-7l-7,-3l7,-3z" />
+</vector>
