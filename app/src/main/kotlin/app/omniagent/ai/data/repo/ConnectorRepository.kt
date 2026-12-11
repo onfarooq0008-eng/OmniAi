@@ -84,7 +84,7 @@ class ConnectorRepository(
         val s = settings.current()
         return when (s.searchProvider) {
             "tavily" -> TavilySearch(http, { creds.get(CredentialStore.SEARCH_KEY) })
-            "searxng" -> SearxngSearch(http, { settings.current().searxngUrl })
+            "searxng" -> SearxngSearch(http, { s.searxngUrl })
             else -> BraveSearch(http, { creds.get(CredentialStore.SEARCH_KEY) })
         }
     }
