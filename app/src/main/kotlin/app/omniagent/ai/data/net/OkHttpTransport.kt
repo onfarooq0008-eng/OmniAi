@@ -7,7 +7,11 @@ import app.omniagent.core.http.HttpTransport
 import app.omniagent.core.http.NetworkException
 import app.omniagent.core.http.UrlGuard
 import app.omniagent.core.http.readLimited
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -24,8 +28,6 @@ import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.coroutineContext
-import kotlinx.coroutines.Job
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -108,22 +110,26 @@ class OkHttpTransport : HttpTransport {
 
     override suspend fun <T> open(request: HttpRequest, block: suspend (HttpStream) -> T): T {
         val call = clientFor(request).newCall(build(request, streaming = true))
-        val job: Job? = coroutineContext[Job]
-        val handle = job?.invokeOnCompletion(onCancelling = true) { call.cancel() }
-        try {
-            val response: Response = withContext(Dispatchers.IO) { try { call.execute() } catch (e: IOException) { throw toNetwork(e) } }
-            return response.use { r ->
-                val stream = object : HttpStream {
-                    override val status: Int = r.code
-                    override val headers: Map<String, String> = headersOf(r)
-                    override val body: InputStream = r.body?.byteStream() ?: ByteArray(0).inputStream()
-                }
-                block(stream)
+        return coroutineScope {
+            // Cancelling the calling coroutine cancels the network call (public API only).
+            val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
+                try { awaitCancellation() } finally { call.cancel() }
             }
-        } catch (e: IOException) {
-            throw if (e is NetworkException) e else toNetwork(e)
-        } finally {
-            handle?.dispose()
+            try {
+                val response: Response = withContext(Dispatchers.IO) { try { call.execute() } catch (e: IOException) { throw toNetwork(e) } }
+                response.use { r ->
+                    val stream = object : HttpStream {
+                        override val status: Int = r.code
+                        override val headers: Map<String, String> = headersOf(r)
+                        override val body: InputStream = r.body?.byteStream() ?: ByteArray(0).inputStream()
+                    }
+                    block(stream)
+                }
+            } catch (e: IOException) {
+                throw if (e is NetworkException) e else toNetwork(e)
+            } finally {
+                watcher.cancel()
+            }
         }
     }
 }
